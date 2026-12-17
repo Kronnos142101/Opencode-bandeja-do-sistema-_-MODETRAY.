@@ -1,0 +1,103 @@
+OpenCode Desktop - Modificacoes do pacote "OpenCode Bandeja"
+================================================================
+Creditos / idealizacao e ajustes: Kronnos142101
+
+Este pacote NAO e oficial do OpenCode. Ele personaliza a instalacao local do
+OpenCode Desktop no Windows. Todas as alteracoes sao feitas em arquivos da
+propria instalacao (pasta do usuario), sem servidor e sem internet.
+
+
+1. MINIMIZAR/FECHAR PARA A BANDEJA (patch no app.asar)
+--------------------------------------------------------
+Arquivo alterado:
+  <Instalacao>\resources\app.asar  ->  out/main/index.js
+
+O que o patch faz:
+  - Cria um icone do OpenCode na bandeja do Windows (area do relogio), com o
+    menu "Abrir OpenCode" e "Sair do OpenCode".
+  - Ao MINIMIZAR a janela: restaura o estado normal, marca skipTaskbar, oculta a
+    janela e remove o botao da barra de tarefas. O app continua rodando.
+  - Ao FECHAR pelo X: o fechamento e interceptado e a janela tambem vai para a
+    bandeja, em vez de encerrar o aplicativo.
+  - Ao clicar no icone da bandeja ou abrir o OpenCode de novo: a janela
+    existente e restaurada (nao abre uma segunda instancia).
+  - Somente "Sair do OpenCode" no menu da bandeja encerra o app.
+  - Na primeira vez que o app e ocultado na execucao, mostra um balao/notificacao
+    da bandeja avisando que ele continua rodando em segundo plano.
+
+Observacoes tecnicas:
+  - O patch e anexado ao final do out/main/index.js dentro do app.asar, marcado
+    com "__opencodeTrayPatch" e "// ===== OpenCode patch: minimizar para a
+    bandeja (tray) =====". Nenhum outro arquivo do app.asar e alterado.
+  - O script apply-tray-patch.ps1 gera um app.asar novo preservando offsets e
+    conteudos dos demais arquivos, valida o resultado e mantem o original em
+    backup\app.asar.<versao>.orig.
+  - Em versoes futuras do OpenCode a estrutura pode mudar; o script valida e
+    recusa aplicar se algo inesperado for encontrado (o backup fica intacto).
+
+
+2. ATUALIZACOES AUTOMATICAS DESATIVADAS
+----------------------------------------
+Arquivo alterado:
+  <Instalacao>\resources\app-update.yml  ->  app-update.yml.disabled
+
+O que faz:
+  - Sem o app-update.yml, o proprio OpenCode desliga o auto updater
+    ("auto updater disabled, app-update.yml is missing" no main.log).
+  - O cache do instalador do atualizador (%LOCALAPPDATA%\@opencodedesktop-updater)
+    e removido para nao sobrar atualizacao pendente.
+  - Motivo: uma atualizacao automatica substituiria o app.asar e apagaria o
+    patch da bandeja. Para atualizar o OpenCode no futuro, baixe/instale
+    manualmente e rode este pacote de novo depois.
+
+
+3. NOTIFICACOES DO WINDOWS REATIVADAS
+--------------------------------------
+Chaves do registro (usuario atual):
+  HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ai.opencode.desktop
+      Enabled = 1
+  HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings
+      NOC_GLOBAL_SETTING_TOASTS_ENABLED = 1
+
+O que faz:
+  - Reativa as notificacoes do OpenCode e os toasts globais do Windows, para
+    que o aviso da bandeja ("OpenCode continua em execucao na bandeja") volte a
+    aparecer. Se as notificacoes estiverem desligadas no Windows/Foco
+    Assistido, o aviso pode ser suprimido mesmo com o patch ativo.
+
+
+4. INICIAR MINIMIZADO NO LOGON (opcional, separado)
+----------------------------------------------------
+Ativado somente se voce executar Ativar-Inicio-Mimizado.cmd.
+
+Arquivos criados:
+  %LOCALAPPDATA%\OpenCode\start-minimized.ps1
+  %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\OpenCode-minimized.vbs
+
+O que faz:
+  - No logon do Windows, um VBS oculto chama o start-minimized.ps1.
+  - O script inicia o OpenCode (ou usa a janela existente), espera a janela
+    principal aparecer e a minimiza; com o patch, ela vai para a bandeja sem
+    ficar na barra de tarefas.
+  - Para desfazer: execute Desativar-Inicio-Minimizado.cmd (apaga o atalho da
+    pasta Inicializar).
+
+
+COMO REVERTER TUDO
+------------------
+1. Feche o OpenCode (icone da bandeja > "Sair do OpenCode").
+2. Copie backup\app.asar.<versao>.orig por cima de
+   <Instalacao>\resources\app.asar.
+3. Renomeie <Instalacao>\resources\app-update.yml.disabled de volta para
+   app-update.yml (opcional, para reativar atualizacoes).
+4. Execute Desativar-Inicio-Minimizado.cmd (se tiver ativado o inicio minimizado).
+5. As chaves de notificacao podem continuar ativadas; nao atrapalham.
+
+
+AVISO
+-----
+Pacote nao oficial, fornecido "como esta", sem garantias. Use por sua conta e
+risco. Testado no OpenCode Desktop 2.5.1, instalacao padrao por usuario no
+Windows 11. Mantenha o backup gerado em backup\.
+
+Creditos: Kronnos142101
